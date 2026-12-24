@@ -1,12 +1,12 @@
 # PixelBake
 
+![A black-haired woman in an emerald gown on a balcony above a moonlit canal, with a clock tower and a domed observatory](examples/moonlit-balcony.png)
+
+*Moonlit Balcony · 480 × 270 native pixels · 40 colors · 3× preview*
+
 [한국어](README.ko.md) · [Skill](skills/pixel-bake/SKILL.md) · [Lighting guide](skills/pixel-bake/references/lighting.md)
 
 PixelBake is a Codex skill for redrawing illustrations as pixel art and trying light on a still image. Invoke it explicitly with `$pixel-bake`. The [invocation policy](skills/pixel-bake/agents/openai.yaml) disables automatic selection, so other art requests can keep their usual workflow.
-
-![A copper kettle in base colors, with its normal map, and under a warm point light](examples/stages.png)
-
-*One 80 × 80 sprite, 19 base colors. Left to right, the original pixels, the normal map and one frame from the interactive light study.*
 
 ## Install and use
 
@@ -67,6 +67,10 @@ These four original 48 × 48 studies ship with the skill. **Ink** uses two color
 Follow the [art and correction guide](skills/pixel-bake/references/art.md) to check silhouette, stair rhythm, value grouping, ramps, selective outlines, anti-aliasing and texture. Review the native image after each change.
 
 ## Run the example
+
+![A copper kettle in base colors, with its normal map, and under a warm point light](examples/stages.png)
+
+*One 80 × 80 sprite, 19 base colors. Left to right, the original pixels, the normal map and one frame from the interactive light study.*
 
 Use Node.js 20+ and npm. The example starts with a finished sprite and needs no image model or API key.
 
