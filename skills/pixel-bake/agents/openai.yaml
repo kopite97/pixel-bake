@@ -1,0 +1,7 @@
+interface:
+  display_name: "PixelBake"
+  short_description: "Redraw artwork as pixel art and preview material lighting"
+  default_prompt: "Use $pixel-bake to redraw my illustration and preview pixel lighting."
+
+policy:
+  allow_implicit_invocation: false

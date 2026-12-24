@@ -1,0 +1,8 @@
+.venv/
+node_modules/
+out/
+*.local.*
+.DS_Store
+Thumbs.db
+*.aseprite-bak
+.env*
