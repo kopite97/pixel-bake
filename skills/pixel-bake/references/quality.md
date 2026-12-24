@@ -22,3 +22,15 @@ Top-level `width`, `height`, `alpha`, `lighting`, `colors` and `singleUseColors`
 The last three metrics appear on lighting runs. A clean report can coexist with a broken contour, a misplaced highlight or a lost facial feature. Finish the [visual checks](art.md#native-correction-sequence) at native size.
 
 For a deliberate failure case, pass an empty JSON array as `--shapes` on a visible sprite with `--strict`. The resulting normals are flat. Expect `quality.tilted` equal to zero, a `flat-relief` warning and exit 2. Substitute the supplied [beacon recipe](../assets/styles/beacon.json) on [Night](../assets/styles/night.png) for a clean comparison.
+
+## Pixel density
+
+Every export measures `density.edgePercent` on the final native image. Count each horizontal and vertical pair with two nontransparent pixels once. Divide the number with different RGB values by the number of eligible pairs, multiply by 100 and round to one decimal place. Alpha differences alone do not count. With no eligible pairs the result is `null`. Backgrounds also record `density.detailEdgePercent` on the native area shown in `detail.png`, before enlargement.
+
+Compare like frames and check the [art guidance](art.md#shared-pixel-density). The detailed portrait and scenery baseline is about 34%. Measure the environment before adding a character. Compare areas with similar coverage, scale and palette across revisions. A checkerboard yields 100% and a solid fill yields 0%. Neither result alone determines style or quality, so the percentage does not trigger a strict warning.
+
+## Background density
+
+With `--background`, the report includes a `background` object. `origin` is the crop's upper-left source coordinate. `sourceScale` is 1 for a native frame or crop and the integer scale removed when recovering an exact enlargement. `detail` describes the selected sample and its preview scale.
+
+`gridStep` measures the largest square block size that divides both dimensions and aligns with every visible horizontal and vertical RGBA change. Flat images give `null`. A value above 1 triggers `coarse-grid` and can indicate an enlarged sprite. An intentional block pattern can also trigger it, and even a single off-grid change can yield 1. Always compare [same-depth landmarks](backgrounds.md) at equal magnification to confirm the intended scale.

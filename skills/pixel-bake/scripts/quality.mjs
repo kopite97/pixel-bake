@@ -1,5 +1,25 @@
 import { colors } from './pixels.mjs';
 
+// Count each horizontal/vertical pair once. Exclude the silhouette against
+// transparency so a cutout's padding cannot change the measurement.
+export function edgePercent({ width, height, data }) {
+  let pairs = 0, changes = 0;
+  function compare(i, j) {
+    if (!data[j + 3]) return;
+    pairs++;
+    if (data.readUIntBE(i, 3) !== data.readUIntBE(j, 3)) changes++;
+  }
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      if (!data[i + 3]) continue;
+      if (x) compare(i, i - 4);
+      if (y) compare(i, i - width * 4);
+    }
+  }
+  return pairs ? Math.round((1000 * changes) / pairs) / 10 : null;
+}
+
 // Review the final native grid. Ignore hidden RGB and never repair artwork here.
 export function inspect(sprite, maps = {}) {
   const { width, height, data } = sprite;

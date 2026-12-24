@@ -9,6 +9,34 @@ Use this workflow only when the user explicitly requests PixelBake, such as `$pi
 Do not adopt it as a default for future art requests or write its rules into another project.
 Work in the user's language. Follow the host project's approved art direction, paths and asset rules.
 
+## Match character and background density
+
+For new pixel characters and scenery, start with [one shared native grid](references/art.md#shared-pixel-density). Draw one-pixel contours, small connected highlights and broad shadow shapes. Aim for **about 34%** neighboring RGB changes in each finished frame for this treatment. An approved reference, camera distance or explicit style overrides this starting point. Keep requested dimensions independent of this measure.
+
+1. Measure the complete portrait and the environment with the character hidden separately. Compare `density.edgePercent` in both [reports](references/quality.md#pixel-density). The composite has its own value. Review equivalent subjects at 1× and 5× before adjusting.
+2. Keep character pixels on a separate layer at 1:1. Move by whole pixels. Avoid fitting the portrait to the scene height. For a different pose, redraw at the same face and trim scale. Keep landmarks clear of the silhouette.
+3. Export the composite with `--background --focus X,Y` near the character. Check the face, hair tips and nearby architecture in `detail.png`. Preserve quiet areas. Never scatter pixels or apply a uniform filter to hit a percentage.
+
+## Backgrounds and environment art
+
+For a new background or scene redraw, read [Backgrounds](references/backgrounds.md) and [Art direction](references/art.md). **Keep pixel density consistent before choosing the canvas size.** Start at **480 × 270 native pixels** unless the user or project sets another size. Use `--background` for export and carry an explicit `--size WxH` through revisions. Use the background grid for scenes containing characters.
+
+1. Compare the approved artwork at 1×. Record two same-depth feature measurements, edge thickness and the size of typical highlight clusters. Match these throughout the scene. Use perspective and simpler distant shapes for depth.
+2. Change coverage by extending, cropping or recomposing the scene. Keep the original objects at their native scale unless the user requests a camera or scale change. Draw missing areas and preserve shared landmarks. Keep preview enlargement separate.
+3. Compare `detail.png` and the reference at the same magnification. Verify the measurements and check `report.json` for a coarse grid before delivery. Include the actual dimensions and the scale checks in the handoff.
+
+## Default for pixel character portraits
+
+For a new character portrait or redraw without a specified size, start at **132 × 176 native pixels** (3:4), **up to 40 visible RGB colors** and a **5× nearest-neighbor preview** (660 × 880). Use `--portrait` in the [export step](references/export.md).
+
+- **Requested dimensions take priority.** Pass the user's width and height as `--portrait --size WxH` on every pass. For one specified side, derive the other from the chosen aspect ratio. Compose or pad a working copy to match the target without stretching.
+- **Revisions inherit the latest agreed grid.** For a relative resolution change, adjust that grid proportionally and state the new dimensions. For example, a small increase from 132 × 176 could use 144 × 192. Rework details on the new grid. A request for higher craftsmanship alone keeps the grid unchanged.
+- **Preview only.** When asked to enlarge the displayed image, scale the finished PNG by an integer with nearest-neighbor sampling and keep the native file unchanged.
+
+1. Respect the chosen aspect ratio, palette and project requirements. Keep existing pixel assets unchanged for native export, review or lighting alone. Choose prop grids separately.
+2. Treat any large illustration as working material. For a pixel-art-only request, go directly to a pixel redraw candidate. Finish the [native correction sequence](references/art.md#native-correction-sequence), especially eyes, hair, fingers and thin trim. Correct any soft gradients, broken stair steps or scattered color noise at native size before delivery.
+3. Check `report.json` against the target and inspect both PNGs. Lead with the crisp integer enlargement of the **finished pixels** and link `sprite.png` at native size. Show the concept or high-resolution intermediate in the final answer only when requested. Label the preview scale separately from the native grid.
+
 ## Pick the requested work
 
 - **Concept or redraw** — Read [Art direction](references/art.md). Compare [style plates](references/styles.md) when choosing a treatment. Establish identity and composition, then use an available image generation tool for the requested visual stages. Keep each accepted image as a separate input for the next edit.

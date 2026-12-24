@@ -19,12 +19,44 @@ $skill-installer install https://github.com/kopite97/pixel-bake/tree/main/skills
 In the next turn, attach a reference or describe a new subject. Choose the stages you want.
 
 ```text
-$pixel-bake Redraw the attached portrait at 120 × 160. Keep the eyes readable
+$pixel-bake Redraw the attached portrait at 132 × 176. Keep the eyes readable
 in deep shadow. Compare the illustration, the pixel redraw and torch lighting.
 
 $pixel-bake Keep this PNG at its native size and colors. Build normal and
 material maps for the metal and leather. Show a moving light in an offline preview.
 ```
+
+### Portrait defaults
+
+For a new character portrait or redraw, PixelBake defaults to **132 × 176 px** and **up to 40 colors**. It keeps this grid during polish passes and presents a crisp 5× preview (660 × 880) with the native PNG. You can specify another size or palette. Existing sprites keep their native grid and colors for lighting alone.
+
+Ask for “a 160 × 200 native portrait” to use that size across revisions. Asking for a slightly higher native resolution keeps the current proportions. Asking for a larger preview keeps the native PNG unchanged.
+
+After [setup](#run-the-example), use `node skills/pixel-bake/scripts/bake.mjs --input redraw.png --portrait --out portrait-01` on a 3:4 redraw. To choose another grid, use a matching input ratio and pass a size such as `--portrait --size 160x200`. See the [export guide](skills/pixel-bake/references/export.md) for overrides and the [correction sequence](skills/pixel-bake/references/art.md#native-correction-sequence) for finishing the pixels.
+
+### Matching characters and scenery
+
+Use one native grid for both layers. Keep the character at 1:1 when placing it in a wider view. The [detailed treatment](skills/pixel-bake/references/art.md#shared-pixel-density) uses one-pixel trim, connected highlights and broad shadows. Its portrait and background each measured about **34%** neighboring color changes. Check `density.edgePercent` in each native export before compositing. Match the approved artwork by eye first. Open sky can stay quiet.
+
+Use `--background --focus 249,182` to center the 5× detail preview near a character in the final frame. Compare `density.detailEdgePercent` across similar crops. This option leaves the native PNG intact.
+
+### Background pixel density
+
+Backgrounds default to **480 × 270 px**. Request any supported native size. Establish two measurements at the same depth, such as window size and frame thickness. When extending the street to 640 × 360, keep a 12 × 18 window and its one-pixel dividers intact and draw more surroundings. Simplify smaller features in the distance.
+
+```text
+$pixel-bake Draw a moonlit street. Match the portrait's line weight and shadow clusters.
+$pixel-bake Extend the street to 640 × 360. Keep the camera and window sizes fixed.
+```
+
+Use `--background` for a finished 480 × 270 scene. For a larger master, `--origin X,Y` selects the upper-left source pixel of a native crop. These commands export a complete 640 × 360 master and its central 480 × 270 frame.
+
+```sh
+node skills/pixel-bake/scripts/bake.mjs --input street.png --background --size 640x360 --out wide
+node skills/pixel-bake/scripts/bake.mjs --input street.png --background --origin 80,45 --out standard
+```
+
+Background mode guards against unintended resizing. Compare the central 5× `detail.png` with the portrait at equal magnification. A `coarse-grid` warning in `report.json` flags repeated pixel blocks across the entire frame. Use the [background guide](skills/pixel-bake/references/backgrounds.md) to verify object scale and detail by eye.
 
 ## Compare styles on one grid
 

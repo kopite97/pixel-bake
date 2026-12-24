@@ -7,7 +7,7 @@ import { join, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { readPNG, resize, quantize } from '../skills/pixel-bake/scripts/pixels.mjs';
 import { finishes, relief } from '../skills/pixel-bake/scripts/maps.mjs';
-import { inspect } from '../skills/pixel-bake/scripts/quality.mjs';
+import { edgePercent, inspect } from '../skills/pixel-bake/scripts/quality.mjs';
 import { splitLayers } from '../skills/pixel-bake/scripts/layers.mjs';
 
 function same(a, b) {
@@ -42,6 +42,195 @@ test('small accents, alpha modes and palette limits', () => {
   assert.equal(img.data[3], 0);
   assert.throws(() => quantize(img, 8, ['red']));
 });
+test('portrait defaults give a 132x176 native export and an exact 5x preview', (ctx) => {
+  const { out, run } = bake(ctx, '--portrait');
+  const path = resolve(out, '../portrait.png');
+  const img = new PNG({ width: 132, height: 176 });
+  for (let i = 0; i < img.width * img.height; i++) {
+    const tone = (i % 64) * 4;
+    img.data.set([tone, tone, tone, i % 7 ? 255 : 100], i * 4);
+  }
+  writeFileSync(path, PNG.sync.write(resize(img, 264, 352)));
+  const r = run(path);
+  assert.equal(r.status, 0, r.stderr);
+  const report = JSON.parse(r.stdout);
+  assert.deepEqual([report.width, report.height, report.colors], [132, 176, 40]);
+  const native = readPNG(join(out, 'sprite.png'));
+  quantize(img, 40);
+  same(native.data, img.data);
+  assert.equal(report.density.edgePercent, edgePercent(native));
+  const preview = readPNG(join(out, 'zoom.png'));
+  assert.deepEqual([preview.width, preview.height], [660, 880]);
+  same(preview.data, resize(native, 660, 880).data);
+
+  const original = bake(ctx);
+  assert.equal(original.run(path).status, 0);
+  const copy = readPNG(join(original.out, 'sprite.png'));
+  assert.deepEqual([copy.width, copy.height, quantize(copy).length], [264, 352, 64]);
+});
+
+test('portrait size alone can override the default in either direction', (ctx) => {
+  for (const [w, h] of [[96, 128], [160, 200]]) {
+    const { out, run } = bake(ctx, '--portrait', '--size', w + 'x' + h);
+    const path = resolve(out, '../portrait.png');
+    const img = new PNG({ width: w * 2, height: h * 2 });
+    for (let i = 0; i < img.width * img.height; i++)
+      img.data.set([i % 256, 64, 128, 255], i * 4);
+    writeFileSync(path, PNG.sync.write(img));
+    const result = run(path);
+    assert.equal(result.status, 0, result.stderr);
+    const native = readPNG(join(out, 'sprite.png'));
+    const zoom = readPNG(join(out, 'zoom.png'));
+    assert.deepEqual([native.width, native.height], [w, h]);
+    assert.deepEqual([zoom.width, zoom.height], [w * 5, h * 5]);
+    assert.equal(quantize(native).length, 40);
+  }
+});
+
+test('portrait respects explicit settings and refuses to distort a different aspect ratio', (ctx) => {
+  const mismatch = bake(ctx, '--portrait');
+  assert.match(mismatch.run().stderr, /Aspect ratio mismatch/);
+  assert.ok(!existsSync(mismatch.out));
+
+  const custom = bake(ctx, '--portrait', '--size', '64x64', '--colors', '8');
+  const r = custom.run();
+  assert.equal(r.status, 0, r.stderr);
+  const report = JSON.parse(r.stdout);
+  assert.deepEqual([report.width, report.height], [64, 64]);
+  assert.ok(report.colors <= 8);
+
+  const palette = resolve(custom.out, '../fixed.json');
+  const colors = Array.from({ length: 48 }, (_, i) => '#' + (i * 5).toString(16).padStart(2, '0').repeat(3));
+  writeFileSync(palette, JSON.stringify(colors));
+  const fixed = bake(ctx, '--portrait', '--size', '80x80', '--palette', palette);
+  const result = fixed.run();
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(JSON.parse(readFileSync(join(fixed.out, 'palette.json'))).every((c) => colors.includes(c)));
+});
+
+// A one-pixel window frame and an off-center accent expose any resampling.
+function scene(width, height, x, y) {
+  const img = new PNG({ width, height });
+  for (let j = 0; j < img.data.length; j += 4) img.data.writeUInt32BE(0x182430ff, j);
+  for (let dy = 0; dy < 18; dy++) {
+    for (let dx = 0; dx < 12; dx++) {
+      const frame = dx === 0 || dx === 11 || dy === 0 || dy === 17 || dx === 5;
+      img.data.writeUInt32BE(frame ? 0x735239ff : 0xffdf99ff, ((y + dy) * width + x + dx) * 4);
+    }
+  }
+  return img;
+}
+
+test('density counts visible RGB neighbors once, excluding alpha changes and row wraps', () => {
+  const img = new PNG({ width: 3, height: 2 });
+  // A A B / A B B gives three changes across seven eligible pairs.
+  for (const [i, v] of [0, 0, 1, 0, 1, 1].entries())
+    img.data.set([0, 0, v, i === 0 ? 100 : 255], i * 4);
+  assert.equal(edgePercent(img), 42.9);
+  img.data[3] = 0;
+  assert.equal(edgePercent(img), 60);
+  img.data.fill(255);
+  assert.equal(edgePercent(img), 0);
+  img.data.fill(0);
+  img.data[3] = 255;
+  assert.equal(edgePercent(img), null);
+});
+
+test('focus selects a native detail after cropping and preserves the composite', (ctx) => {
+  const { out, run } = bake(ctx, '--background', '--origin', '80,45', '--focus', '479,265');
+  const path = resolve(out, '../off-center.png');
+  writeFileSync(path, PNG.sync.write(scene(640, 360, 530, 290)));
+  const result = run(path);
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  const native = scene(480, 270, 450, 245);
+  const detail = scene(132, 176, 102, 151);
+  assert.deepEqual(report.background.detail, { x: 348, y: 94, width: 132, height: 176, zoom: 5 });
+  assert.equal(report.density.edgePercent, edgePercent(native));
+  assert.equal(report.density.detailEdgePercent, edgePercent(detail));
+  same(readPNG(join(out, 'sprite.png')).data, native.data);
+  same(readPNG(join(out, 'detail.png')).data, resize(detail, 660, 880).data);
+});
+
+test('background defaults to 480x270 and matches portrait detail at 5x', (ctx) => {
+  const { out, run } = bake(ctx, '--background', '--strict');
+  const path = resolve(out, '../scene.png');
+  const img = scene(480, 270, 215, 113);
+  writeFileSync(path, PNG.sync.write(img));
+  const r = run(path);
+  assert.equal(r.status, 0, r.stderr);
+  const report = JSON.parse(r.stdout);
+  assert.deepEqual([report.width, report.height], [480, 270]);
+  assert.deepEqual(report.background, {
+    origin: [0, 0],
+    sourceScale: 1,
+    gridStep: 1,
+    detail: { x: 174, y: 47, width: 132, height: 176, zoom: 5 },
+  });
+  same(readPNG(join(out, 'sprite.png')).data, img.data);
+  const detail = readPNG(join(out, 'detail.png'));
+  assert.deepEqual([detail.width, detail.height], [660, 880]);
+  same(detail.data, resize(scene(132, 176, 41, 66), 660, 880).data);
+});
+
+test('background size changes framing while the landmark stays exactly 12x18', (ctx) => {
+  for (const [w, h, x, y] of [[640, 360, 0, 0], [480, 270, 80, 45], [300, 200, 165, 77]]) {
+    const { out, run } = bake(ctx, '--background', '--size', w + 'x' + h, '--origin', x + ',' + y);
+    const path = resolve(out, '../master.png');
+    writeFileSync(path, PNG.sync.write(scene(640, 360, 295, 158)));
+    const r = run(path);
+    assert.equal(r.status, 0, r.stderr);
+    const img = readPNG(join(out, 'sprite.png'));
+    assert.deepEqual([img.width, img.height], [w, h]);
+    same(img.data, scene(w, h, 295 - x, 158 - y).data);
+    assert.deepEqual(JSON.parse(r.stdout).background.origin, [x, y]);
+  }
+});
+
+test('background recovers a lossless zoom and flags repeated blocks at native size', (ctx) => {
+  const native = scene(240, 135, 121, 51);
+  const doubled = resize(native, 480, 270);
+  const coarse = bake(ctx, '--background', '--strict');
+  const path = resolve(coarse.out, '../doubled.png');
+  writeFileSync(path, PNG.sync.write(doubled));
+  const warning = coarse.run(path);
+  assert.equal(warning.status, 2, warning.stderr);
+  assert.equal(JSON.parse(warning.stdout).background.gridStep, 2);
+  assert.deepEqual(JSON.parse(warning.stdout).warnings.map((w) => w.code), ['coarse-grid']);
+
+  const recovered = bake(ctx, '--background', '--size', '240x135', '--strict');
+  const result = recovered.run(path);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).background.sourceScale, 2);
+  same(readPNG(join(recovered.out, 'sprite.png')).data, native.data);
+  const detail = readPNG(join(recovered.out, 'detail.png'));
+  assert.deepEqual([detail.width, detail.height], [660, 675]);
+
+  doubled.data[0] = 255;
+  writeFileSync(path, PNG.sync.write(doubled));
+  const lossy = bake(ctx, '--background', '--size', '240x135');
+  assert.equal(lossy.run(path).status, 1);
+  assert.ok(!existsSync(lossy.out));
+});
+
+test('background refuses stretching, invalid crops and conflicting profiles', (ctx) => {
+  for (const flags of [
+    ['--background', '--portrait'],
+    ['--focus', '0,0'],
+    ['--background', '--size', '80x80', '--focus', '80,0'],
+    ['--background', '--size', '80x80', '--focus', '4,-1'],
+    ['--origin', '0,0'],
+    ['--background', '--origin', '1'],
+    ['--background', '--size', '80x80', '--origin', '1,0'],
+    ['--background', '--size', '160x160'],
+    ['--background', '--size', '64x64'],
+  ]) {
+    const { out, run } = bake(ctx, ...flags);
+    assert.equal(run().status, 1);
+    assert.ok(!existsSync(out));
+  }
+});
+
 test('painted height, normal orientation, transparent holes and finish order', () => {
   const flat = { width: 5, height: 5, data: Buffer.alloc(100, 255) };
   const height = Buffer.alloc(100);
@@ -358,7 +547,7 @@ test(
 test('the skill stays explicit-only and its guides resolve inside the install tree', () => {
   const policy = readFileSync(join(skill, 'agents/openai.yaml'), 'utf8');
   assert.match(policy, /^  allow_implicit_invocation: false$/m);
-  const guides = ['art', 'export', 'lighting', 'materials', 'quality', 'styles'];
+  const guides = ['art', 'backgrounds', 'export', 'lighting', 'materials', 'quality', 'styles'];
   for (const file of ['SKILL.md', ...guides.map((name) => 'references/' + name + '.md')]) {
     const path = join(skill, file);
     const guide = readFileSync(path, 'utf8');

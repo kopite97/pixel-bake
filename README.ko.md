@@ -19,7 +19,7 @@ $skill-installer install https://github.com/kopite97/pixel-bake/tree/main/skills
 다음 메시지부터 참고 이미지를 첨부하거나 원하는 그림을 설명하고 필요한 단계만 요청할 수 있습니다.
 
 ```text
-$pixel-bake 첨부한 초상화를 120×160px로 다시 그려줘.
+$pixel-bake 첨부한 초상화를 132×176px로 다시 그려줘.
 얼굴 대부분은 그림자에 두고 눈과 머리카락 일부에 횃불이 닿게 해줘.
 원화, 픽셀아트, 조명 적용 결과를 같은 구도로 비교해줘.
 
@@ -27,6 +27,38 @@ $pixel-bake 이 PNG의 크기와 색을 유지해줘.
 금속과 가죽의 반사 차이가 보이도록 노말맵과 재질 맵을 만들고
 광원만 움직이는 오프라인 미리보기를 만들어줘.
 ```
+
+### 인물화 기본 설정
+
+캐릭터 초상화를 새로 그리거나 원화를 픽셀아트로 옮길 때는 **132×176px, 최대 40색**을 기본으로 사용합니다. 같은 격자에서 눈매와 머리카락, 명암을 다듬고 5배 확대본(660×880px)과 원본 PNG를 제공합니다. 크기나 팔레트를 직접 지정하면 해당 설정을 우선합니다. 기존 픽셀아트에 조명만 적용할 때는 원래 크기와 색을 유지합니다.
+
+“원본을 160×200px로 그려줘”라고 하면 이후 수정에도 그 크기를 유지합니다. “원본 해상도를 조금 높여줘”라고 하면 현재 비율에 맞춰 픽셀 수를 늘립니다. “미리보기만 확대해줘”라고 하면 원본은 그대로 둡니다.
+
+[실행 환경을 준비한 뒤](#예제-실행) 3:4 비율의 그림에 `node skills/pixel-bake/scripts/bake.mjs --input redraw.png --portrait --out portrait-01`을 실행하세요. 다른 크기가 필요하면 해당 비율의 그림에 `--portrait --size 160x200`처럼 지정하세요. [내보내기 가이드](skills/pixel-bake/references/export.md)와 [픽셀 교정 절차](skills/pixel-bake/references/art.md#native-correction-sequence)에서 세부 설정과 마무리 방법을 확인할 수 있습니다.
+
+### 캐릭터와 배경의 밀도 맞추기
+
+캐릭터를 넓은 배경에 놓을 때도 원본 픽셀을 1대1로 유지합니다. [세부 묘사 가이드](skills/pixel-bake/references/art.md#shared-pixel-density)에서는 1px 테두리, 서로 이어진 작은 하이라이트, 넓은 그림자 면을 사용합니다. 기준 인물화와 배경은 각각 가로·세로로 이웃한 픽셀 쌍의 약 **34%**에서 색이 달라집니다. 합성 전에 각 그림의 `report.json`에서 `density.edgePercent`를 확인하세요. 하늘처럼 여백이 중요한 곳은 수치보다 실제 인상을 우선합니다.
+
+`--background --focus 249,182`를 쓰면 완성 화면의 해당 좌표를 중심으로 5배 확대본을 만듭니다. 비슷한 구도의 영역끼리 `density.detailEdgePercent`를 비교하세요. 원본 PNG는 그대로 유지됩니다.
+
+### 배경의 픽셀 밀도
+
+배경은 **480×270px**로 시작하고 요청에 따라 크기를 바꿀 수 있습니다. 먼저 같은 거리의 창문 크기, 창틀 두께처럼 픽셀로 비교할 기준을 정합니다. 예를 들어 640×360px로 넓혀도 12×18px 창문과 1px 창틀은 그대로 두고 주변 거리를 더 그립니다. 원경은 원근에 맞춰 작게 그리고 디테일을 줄입니다.
+
+```text
+$pixel-bake 달빛 아래 거리를 그려줘. 인물화와 선 두께와 명암 덩어리 크기를 맞춰줘.
+$pixel-bake 같은 거리를 640×360px로 넓혀줘. 창문 크기와 카메라 위치는 유지해줘.
+```
+
+CLI에서는 `--background`로 완성된 480×270px 배경을 내보냅니다. 더 큰 원본에서 특정 영역만 쓸 때는 `--origin X,Y`로 왼쪽 위 좌표를 지정합니다. 다음 두 명령은 같은 640×360px 원본에서 전체 화면과 중앙 480×270px를 각각 내보냅니다.
+
+```sh
+node skills/pixel-bake/scripts/bake.mjs --input street.png --background --size 640x360 --out wide
+node skills/pixel-bake/scripts/bake.mjs --input street.png --background --origin 80,45 --out standard
+```
+
+배경 모드는 그림 전체를 임의로 늘리거나 줄이지 않습니다. 중앙부를 5배 확대한 `detail.png`로 인물화와 같은 배율에서 비교하세요. `report.json`의 `coarse-grid` 경고는 전체 그림이 큰 픽셀 블록으로 반복되는 경우를 알려줍니다. 사물 자체의 크기와 밀도는 [배경 가이드](skills/pixel-bake/references/backgrounds.md)에 따라 직접 대조합니다.
 
 ## 같은 구도에서 표현 기법 비교하기
 

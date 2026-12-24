@@ -5,7 +5,7 @@ Use the image tool available in the current environment. The helper scripts neve
 ## From a brief
 
 - Establish intended display size and crop first. Pick a few features that must survive at native scale. For a portrait these can be the eye line, hairstyle, clasp and held object. For an environment they can be a doorway, negative space and a foreground silhouette.
-- Make one clean illustration per subject. Keep a consistent viewing angle, pose, proportions, line weight, and material hierarchy across related assets. For a series, carry forward an approved reference and shared palette.
+- If the user wants a concept, make one clean illustration per subject. For a finished pixel portrait alone, start directly with the pixel treatment. Keep a consistent viewing angle, pose, proportions, line weight, and material hierarchy across related assets. For a series, carry forward an approved reference and shared palette.
 - For relighting, request soft neutral illumination, readable local colors and little directional shadow. For a cutout, request real transparent output and inspect the alpha in holes and around the outline. A painted checkerboard is opaque.
 - Compare the concept with the brief. Preserve distinctive details. Do not introduce a new character design when the user asked for a lighting change.
 
@@ -17,10 +17,25 @@ Use the approved image as the edit input. A starting prompt to adapt:
 
 Evaluate the AI result as a candidate. Compare eye and mouth positions, finger count, overlap, handedness, hinges and proportions. Select the version whose shape still reads in grayscale. If it only has a pixel filter, request larger contiguous clusters and less texture before sampling.
 
-## Final pass
+## Shared pixel density
 
-- Choose the smallest grid that preserves the required detail. Compare two sizes at equal display height if uncertain. Try an integer scale for presentation.
-- For example, 120 × 160 can hold a face, hands and a prop. 96 × 128 gives larger steps. Neither is mandatory.
+For a detailed three-quarter portrait and a wide setting, use the following starting points. Honor the user's subject, camera and palette. Change framing independently of the scale of details.
+
+| Native feature | Character | Environment |
+| --- | --- | --- |
+| Scale | In a 132 × 176 portrait try a 28–32 px face across the eye line, a 9–12 px nearer upper lash and a one-pixel catchlight. | In a 480 × 270 scene keep the same face size for that camera distance. Try 12–16 px lit openings with one-pixel mullions at middle distance. |
+| Edges | Connect the silhouette, taper one-pixel strands into solid locks and break rim light where planes turn away. | Outline roof breaks selectively, stagger masonry joints and taper narrow glints on metal. Keep silhouettes readable through the gaps in the hair. |
+| Color groups | Start with two or three broad values per material. Reserve small 2–4 px highlights for eyes, jewelry or seams. | Share shadow and accent ramps. Place clusters on lit foliage, cut stone, glass and broken water reflections. Simplify the horizon. |
+
+Bake the portrait and the background separately at native size. In this treatment both complete frames measured **33.8%** [neighboring color changes](quality.md#pixel-density). Use about 34% as a guide for comparably detailed compositions. A transparent cutout, an open sky and a close-up of ornament can give very different values. Use the same kind of frame for comparisons.
+
+When the scene feels sparse, add structure where the material calls for it. Articulate a roof with staggered tile edges, subdivide lit windows, separate overlapping leaves or split water highlights into short horizontal strokes. When it feels busy, merge similar shades into larger planes, simplify distant windows and remove competing glints behind the face. Preserve calm shapes even if the percentage differs. Inspect both sizes again after palette changes.
+
+## Portrait size and final pass
+
+- Default new character portraits to **132 × 176** and a budget of **40 colors**. For a free composition, plan the silhouette inside 3:4 before drawing. Protect the crown, gaze and any key prop. If a reference has a different shape, recompose or pad a working copy. Preserve a required crop or aspect ratio with a matching grid.
+- Use the same native size for polish passes. At 1×, the direction of the gaze, the mouth and the hand pose should read. At 5×, individual steps should form deliberate curves. Group hair into locks and satin into connected bands. If the face looks airbrushed, merge similar shades into planes and rebuild the eye and mouth clusters by hand. A clean numerical report alone cannot assess this.
+- For [backgrounds](backgrounds.md) preserve the scale of landmarks and the spacing of detail as the view changes. Default to 480 × 270. For other assets select a grid appropriate to their display size. Honor explicit dimensions and established project grids.
 - Inspect both original and zoomed exports. Use a native pixel editor for broken contours or lost highlights when available. Reserve isolated pixels for intentional accents. Keep fabric broad, polished metal edge highlights narrow, and facial shadows legible.
 - After any native edit, regenerate the maps against that grid. Preserve the source name, seed if available, accepted prompt, palette and shape recipe with the private deliverables when reproducibility matters.
 
