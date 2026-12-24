@@ -1,0 +1,27 @@
+{
+  "torch": {
+    "label": "Torch", "position": [0.2, 0.36, 0.49], "ambient": 0.38,
+    "tint": [1.18, 0.86, 0.64], "reflection": [248, 193, 123],
+    "controls": [103, 64, 85, 90, 36, 29, 20, 65, 0]
+  },
+  "chiaroscuro": {
+    "label": "Chiaroscuro", "position": [0.18, 0.28, 0.32], "ambient": 0.11, "falloff": 2.6,
+    "tint": [1.2, 0.95, 0.71], "reflection": [255, 215, 170],
+    "controls": [155, 0, 0, 85, 10, 4, 68, 60, 0]
+  },
+  "studio": {
+    "label": "Studio", "position": [0.46, 0.24, 0.86], "ambient": 0.55,
+    "tint": [1.1, 1, 0.93], "reflection": [245, 248, 255],
+    "controls": [86, 0, 0, 65, 15, 0, 0, 0, 0]
+  },
+  "moonlight": {
+    "label": "Moonlight", "position": [0.88, 0.12, 0.4], "ambient": 0.23,
+    "tint": [0.5, 0.79, 1.35], "reflection": [139, 198, 255],
+    "controls": [112, 0, 0, 105, 83, 14, 34, 100, 28]
+  },
+  "sunset": {
+    "label": "Sunset", "position": [1.05, 0.58, 0.28], "ambient": 0.34,
+    "tint": [1.48, 0.76, 0.49], "reflection": [255, 160, 92],
+    "controls": [148, 0, 0, 94, 70, 38, 24, 96, 17]
+  }
+}

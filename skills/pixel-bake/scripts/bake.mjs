@@ -2,23 +2,42 @@ import { PNG } from 'pngjs';
 import { parseArgs } from 'node:util';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { colors, quantize, readPNG, resize } from './pixels.mjs';
+import { quantize, readPNG, resize } from './pixels.mjs';
 import { relief } from './maps.mjs';
+import { inspect } from './quality.mjs';
+import { exportAseprite, splitLayers } from './layers.mjs';
+
+const json = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''));
+const presets = json(new URL('../assets/presets.json', import.meta.url));
 
 const options = Object.fromEntries(
-  ['input', 'out', 'size', 'colors', 'palette', 'shapes', 'height', 'aseprite', 'torch'].map(
-    (key) => [key, { type: 'string' }],
-  ),
+  [
+    'input',
+    'out',
+    'size',
+    'colors',
+    'palette',
+    'shapes',
+    'height',
+    'aseprite',
+    'torch',
+    'preset',
+    'layers',
+  ].map((key) => [key, { type: 'string' }]),
 );
 options.cutout = { type: 'boolean' };
+options.strict = { type: 'boolean' };
 options.help = { type: 'boolean' };
 
 function main() {
   const { values: v } = parseArgs({ options });
   if (v.help || !v.input || !v.out) {
     console.log(
-      'node bake.mjs --input art.png --out NEW_DIR [--size WxH] [--colors 32] [--palette colors.json] [--cutout] [--shapes relief.json] [--height height.png] [--torch X,Y] [--aseprite EXE]',
+      'node bake.mjs --input art.png --out NEW_DIR [--size WxH] [--colors 32] ' +
+        '[--palette colors.json] [--cutout] [--strict] [--shapes relief.json] ' +
+        '[--height height.png] [--torch X,Y] [--preset ' +
+        Object.keys(presets).join('|') +
+        '] [--aseprite EXE [--layers parts.json]]',
     );
     if (!v.help) process.exitCode = 1;
     return;
@@ -36,13 +55,17 @@ function main() {
     throw Error('Aspect ratio mismatch. Crop or pad the source first.');
   if (budget !== undefined && (!Number.isInteger(budget) || budget < 2 || budget > 256))
     throw Error('Expected 2–256 colors');
-  const json = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''));
   const sprite = resize(src, w, h);
   const palette = quantize(sprite, budget, v.palette ? json(v.palette) : undefined, v.cutout);
+  if (v.layers !== undefined && !v.aseprite) throw Error('--layers requires --aseprite EXE');
+  const parts = v.layers === undefined ? null : splitLayers(sprite, json(v.layers), v.layers);
   const maps =
     v.height || v.shapes
       ? relief(sprite, v.shapes ? json(v.shapes) : [], v.height ? readPNG(v.height) : null)
       : {};
+  const preset = v.preset ?? 'torch';
+  if (!Object.hasOwn(presets, preset) || (v.preset !== undefined && !maps.normal))
+    throw Error('Use a known --preset with --height or --shapes');
   let torch;
   if (v.torch !== undefined) {
     torch = v.torch.split(',').map(Number);
@@ -53,7 +76,7 @@ function main() {
     width: w,
     height: h,
     colors: palette.length,
-    singleUseColors: [...colors(sprite).values()].filter((n) => n === 1).length,
+    ...inspect(sprite, maps),
     alpha: v.cutout ? 'binary' : 'sampled',
     lighting: !!maps.normal,
   };
@@ -67,7 +90,7 @@ function main() {
   put('palette.json', JSON.stringify(palette, null, 2) + '\n');
   put('report.json', JSON.stringify(report, null, 2) + '\n');
   if (maps.normal) {
-    const fields = { w, h, torch };
+    const fields = { w, h, torch, preset, presets };
     for (const [key, img] of Object.entries({
       sprite,
       normal: maps.normal,
@@ -77,16 +100,9 @@ function main() {
     const template = readFileSync(new URL('../assets/preview.html', import.meta.url), 'utf8');
     put('preview.html', template.replace('/*PIXELBAKE*/', JSON.stringify(fields)));
   }
-  if (v.aseprite) {
-    const r = spawnSync(
-      v.aseprite,
-      ['-b', join(dir, 'sprite.png'), '--save-as', join(dir, 'sprite.aseprite')],
-      { stdio: 'inherit' },
-    );
-    if (r.error || r.status)
-      throw Error('Aseprite export failed. PNG outputs are still available.');
-  }
+  if (v.aseprite) exportAseprite(v.aseprite, dir, sprite, parts, maps);
   console.log(JSON.stringify(report));
+  if (v.strict && report.warnings.length) process.exitCode = 2;
 }
 try {
   main();

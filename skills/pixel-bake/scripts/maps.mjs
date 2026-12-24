@@ -6,9 +6,21 @@ const unit = (x, y, z) => {
   return [x, y, z].map((v) => Math.round(127.5 * (1 + v / length)));
 };
 const types = ['dome', 'tube', 'facet'];
+export const finishes = {
+  skin: [0.15, 0.75, 0],
+  hair: [0.35, 0.45, 0],
+  cloth: [0.07, 0.9, 0],
+  leather: [0.28, 0.57, 0],
+  brass: [0.8, 0.25, 0],
+  wood: [0.14, 0.72, 0],
+  stone: [0.09, 0.84, 0],
+  glass: [0.92, 0.14, 0],
+  ember: [0.12, 0.6, 0.7],
+};
 
 function profile(shape) {
-  const { type, center, radii, depth, finish, angle = 0 } = shape;
+  const { type, center, radii, depth, angle = 0 } = shape;
+  const finish = typeof shape.finish === 'string' ? finishes[shape.finish] : shape.finish;
   const tuple = (v, n) => Array.isArray(v) && v.length === n && v.every(Number.isFinite);
   if (
     !types.includes(type) ||
